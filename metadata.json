@@ -1,0 +1,6 @@
+{
+  "name": "ShopTrack GH",
+  "description": "Mobile-first business management app for provision shops in Ghana. Centralises invoicing, stock control, and financial reporting.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["Barcode scanning", "Inventory management", "Financial reporting", "Expense tracking"]
+}

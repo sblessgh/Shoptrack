@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function getShopData(shopId) {
+      return get(/databases/$(database)/documents/shops/$(shopId)).data;
+    }
+
+    function hasRole(shopId, roles) {
+      let userData = getUserData();
+      return isSignedIn() && userData.shopId == shopId && userData.role in roles;
+    }
+
+    function belongsToShop(shopId) {
+      return isSignedIn() && getUserData().shopId == shopId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Admins ---
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+    }
+
+    // --- Connection Test ---
+    match /test/{docId} {
+      allow read: if isSignedIn();
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Shops ---
+    match /shops/{shopId} {
+      allow read: if belongsToShop(shopId);
+      allow create: if isSignedIn() && incoming().ownerId == request.auth.uid;
+      allow update: if hasRole(shopId, ['owner']);
+
+      // --- Products ---
+      match /products/{productId} {
+        allow read: if belongsToShop(shopId);
+        allow write: if hasRole(shopId, ['owner', 'manager']);
+        
+        // Validation helper for Product
+        function isValidProduct(data) {
+          return data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+                 data.costPrice is number && data.sellingPrice is number &&
+                 data.stockLevel is number;
+        }
+
+        allow create: if hasRole(shopId, ['owner', 'manager']) && isValidProduct(incoming()) && isValidId(productId);
+        allow update: if hasRole(shopId, ['owner', 'manager']) && isValidProduct(incoming()) && 
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sku', 'category', 'costPrice', 'sellingPrice', 'unit', 'stockLevel', 'lowStockThreshold', 'updatedAt']);
+      }
+
+      // --- Customers ---
+      match /customers/{customerId} {
+        allow read: if belongsToShop(shopId);
+        allow write: if hasRole(shopId, ['owner', 'manager', 'cashier']);
+        
+        allow create: if hasRole(shopId, ['owner', 'manager', 'cashier']) && incoming().name is string && isValidId(customerId);
+      }
+
+      // --- Suppliers ---
+      match /suppliers/{supplierId} {
+        allow read: if belongsToShop(shopId);
+        allow write: if hasRole(shopId, ['owner', 'manager']);
+      }
+
+      // --- Invoices ---
+      match /invoices/{invoiceId} {
+        allow read: if belongsToShop(shopId);
+        allow create: if hasRole(shopId, ['owner', 'manager', 'cashier']) && isValidId(invoiceId);
+        allow update: if hasRole(shopId, ['owner', 'manager', 'cashier']) && 
+                       (existing().status != 'paid') && // Logic: terminal state lock
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'amountPaid', 'updatedAt']);
+      }
+
+      // --- Expenses ---
+      match /expenses/{expenseId} {
+        allow read: if hasRole(shopId, ['owner', 'manager', 'accountant']);
+        allow write: if hasRole(shopId, ['owner', 'manager']);
+      }
+
+      // --- Stock Transactions ---
+      match /stock_transactions/{txId} {
+        allow read: if belongsToShop(shopId);
+        allow create: if hasRole(shopId, ['owner', 'manager', 'cashier']) && isValidId(txId);
+      }
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+  }
+}

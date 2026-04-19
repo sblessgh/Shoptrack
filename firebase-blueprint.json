@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and role management",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner", "manager", "cashier", "accountant"] },
+        "shopName": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory items",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "sku": { "type": "string" },
+        "category": { "type": "string" },
+        "costPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "unit": { "type": "string" },
+        "stockLevel": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "costPrice", "sellingPrice", "stockLevel"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer records",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "notes": { "type": "string" },
+        "balance": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "balance"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Supplier records",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "company": { "type": "string" },
+        "balance": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "balance"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Sales records",
+      "type": "object",
+      "properties": {
+        "invoiceNo": { "type": "string" },
+        "date": { "type": "number" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "tax": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string" },
+        "amountPaid": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["invoiceNo", "date", "total", "status"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Business outflows",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "date": { "type": "number" },
+        "description": { "type": "string" },
+        "receiptPhoto": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["amount", "category", "date"]
+    },
+    "StockTransaction": {
+      "title": "Stock Transaction",
+      "description": "Log of stock movement",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "type": { "type": "string" },
+        "quantity": { "type": "number" },
+        "note": { "type": "string" },
+        "date": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["productId", "type", "quantity", "date"]
+    }
+  },
+  "firestore": {
+    "users": { "schema": "User", "description": "Global user registry" },
+    "shops/{shopId}/products": { "schema": "Product", "description": "Products per shop" },
+    "shops/{shopId}/customers": { "schema": "Customer", "description": "Customers per shop" },
+    "shops/{shopId}/suppliers": { "schema": "Supplier", "description": "Suppliers per shop" },
+    "shops/{shopId}/invoices": { "schema": "Invoice", "description": "Sales records per shop" },
+    "shops/{shopId}/expenses": { "schema": "Expense", "description": "Expenses per shop" },
+    "shops/{shopId}/stock_transactions": { "schema": "StockTransaction", "description": "Detailed stock log" }
+  }
+}
